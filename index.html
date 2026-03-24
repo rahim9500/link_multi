@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soul Link Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a1a;
+    --surface: #111128;
+    --surface2: #1a1a35;
+    --border: #2a2a5a;
+    --accent: #e8d44d;
+    --accent2: #f08030;
+    --red: #f03040;
+    --green: #48d060;
+    --blue: #58a8f8;
+    --purple: #a870f8;
+    --text: #e8e8f8;
+    --muted: #6868a8;
+    --pixel: 2px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Stars background */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 70%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 40%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 15%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 55%, rgba(255,255,255,0.15) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 50%, rgba(255,255,255,0.25) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 40px 0 32px;
+    position: relative;
+  }
+
+  .logo-img {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 12px var(--accent));
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(14px, 3vw, 22px);
+    color: var(--accent);
+    text-shadow: 4px 4px 0 #8a7a00, 0 0 20px rgba(232,212,77,0.4);
+    letter-spacing: 2px;
+    line-height: 1.6;
+  }
+
+  .subtitle {
+    font-size: 22px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 3px;
+  }
+
+  /* PIXEL DIVIDER */
+  .divider {
+    height: 4px;
+    background: linear-gradient(90deg, transparent, var(--border), var(--accent), var(--border), transparent);
+    margin: 24px 0;
+    position: relative;
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: var(--pixel) solid var(--border);
+    padding: 10px 18px;
+    flex: 1;
+    min-width: 120px;
+    text-align: center;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .stat-box::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px; right: -2px; bottom: -2px;
+    border: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+
+  .stat-box:hover::before { border-color: var(--accent); }
+
+  .stat-num {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 24px;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label { color: var(--muted); font-size: 16px; }
+
+  /* ADD FORM */
+  .add-section {
+    background: var(--surface);
+    border: var(--pixel) solid var(--border);
+    padding: 20px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .add-section::after {
+    content: '+ NEUER LINK';
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    position: absolute;
+    top: -10px;
+    left: 16px;
+    background: var(--surface);
+    padding: 2px 8px;
+    color: var(--accent2);
+    border: var(--pixel) solid var(--border);
+  }
+
+  .player-count-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .player-count-row label {
+    color: var(--muted);
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .pixel-btn-group {
+    display: flex;
+    gap: 0;
+  }
+
+  .count-btn {
+    background: var(--surface2);
+    border: var(--pixel) solid var(--border);
+    color: var(--text);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .count-btn.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  .count-btn:hover:not(.active) {
+    background: var(--surface);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .player-fields {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .player-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .player-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    grid-column: 1 / -1;
+    margin-bottom: -4px;
+  }
+
+  .pixel-input {
+    background: var(--bg);
+    border: var(--pixel) solid var(--border);
+    color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  .pixel-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(232,212,77,0.15);
+  }
+
+  .pixel-input::placeholder { color: var(--muted); }
+
+  .status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 8px 10px;
+    border: var(--pixel) solid var(--border);
+    background: var(--bg);
+    transition: border-color 0.2s;
+    white-space: nowrap;
+    font-size: 18px;
+  }
+
+  .status-toggle:hover { border-color: var(--green); }
+  .status-toggle.dead { border-color: var(--red) !important; }
+
+  .status-dot {
+    width: 10px; height: 10px;
+    border-radius: 0;
+    background: var(--green);
+    flex-shrink: 0;
+    image-rendering: pixelated;
+  }
+
+  .status-toggle.dead .status-dot { background: var(--red); }
+
+  /* Route input row */
+  .route-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .route-row label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .add-btn {
+    width: 100%;
+    background: var(--accent);
+    border: none;
+    color: var(--bg);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    padding: 14px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    position: relative;
+    transition: transform 0.1s;
+    box-shadow: 4px 4px 0 #8a7a00;
+  }
+
+  .add-btn:hover { filter: brightness(1.1); }
+  .add-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #8a7a00; }
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-left { display: flex; gap: 8px; flex: 1; align-items: center; }
+
+  .select-all-btn, .delete-selected-btn, .filter-btn {
+    background: var(--surface);
+    border: var(--pixel) solid var(--border);
+    color: var(--text);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 1px;
+  }
+
+  .select-all-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+  .delete-selected-btn {
+    border-color: var(--red);
+    color: var(--red);
+    display: none;
+  }
+
+  .delete-selected-btn.visible { display: block; }
+  .delete-selected-btn:hover { background: var(--red); color: var(--bg); }
+
+  .filter-btn.active { border-color: var(--accent2); color: var(--accent2); background: rgba(240,128,48,0.1); }
+  .filter-btn:hover:not(.active) { border-color: var(--muted); color: var(--muted); }
+
+  .search-input {
+    background: var(--surface);
+    border: var(--pixel) solid var(--border);
+    color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    padding: 8px 12px;
+    outline: none;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  /* LINK LIST */
+  .link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state .empty-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 16px;
+    filter: grayscale(1) opacity(0.4);
+  }
+
+  .empty-state p {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    line-height: 2;
+  }
+
+  /* LINK CARD */
+  .link-card {
+    background: var(--surface);
+    border: var(--pixel) solid var(--border);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+    animation: cardIn 0.25s ease;
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .link-card:hover { border-color: var(--accent); }
+  .link-card.selected { border-color: var(--blue); background: rgba(88,168,248,0.05); }
+  .link-card.dying { animation: cardOut 0.3s ease forwards; }
+
+  @keyframes cardOut {
+    to { opacity: 0; transform: translateX(20px) scaleY(0); }
+  }
+
+  .card-checkbox {
+    width: 18px; height: 18px;
+    border: var(--pixel) solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: border-color 0.2s;
+  }
+
+  .card-checkbox.checked {
+    background: var(--blue);
+    border-color: var(--blue);
+  }
+
+  .card-checkbox.checked::after {
+    content: '✓';
+    font-size: 12px;
+    color: var(--bg);
+    font-family: 'Press Start 2P', monospace;
+  }
+
+  .card-body { min-width: 0; }
+
+  .card-route {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--accent2);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  .card-route::before { content: '📍 '; }
+
+  .players-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .link-arrow {
+    color: var(--muted);
+    font-size: 20px;
+    flex-shrink: 0;
+    align-self: center;
+  }
+
+  .player-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: var(--pixel) solid var(--border);
+    padding: 5px 10px;
+    font-size: 18px;
+  }
+
+  .player-chip.dead {
+    opacity: 0.5;
+    border-color: var(--red);
+    text-decoration: line-through;
+  }
+
+  .chip-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+
+  .player-chip.dead .chip-dot { background: var(--red); }
+
+  .chip-name { color: var(--muted); font-size: 14px; line-height: 1.2; }
+  .chip-mon { color: var(--text); font-size: 18px; line-height: 1.2; }
+
+  .card-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+  .delete-btn {
+    background: none;
+    border: var(--pixel) solid transparent;
+    color: var(--muted);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    padding: 6px 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .delete-btn:hover { border-color: var(--red); color: var(--red); background: rgba(240,48,64,0.1); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface);
+    border: var(--pixel) solid var(--accent);
+    padding: 12px 24px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    transition: transform 0.3s ease;
+    z-index: 200;
+    letter-spacing: 1px;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* CONFIRM MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 150;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: var(--pixel) solid var(--accent);
+    padding: 28px;
+    max-width: 360px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 8px 8px 0 rgba(0,0,0,0.5);
+  }
+
+  .modal h3 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    color: var(--red);
+    margin-bottom: 16px;
+    line-height: 1.8;
+  }
+
+  .modal p { color: var(--muted); margin-bottom: 20px; font-size: 18px; }
+
+  .modal-btns { display: flex; gap: 10px; justify-content: center; }
+
+  .modal-confirm {
+    background: var(--red);
+    border: none;
+    color: white;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 10px 20px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #800;
+  }
+
+  .modal-cancel {
+    background: var(--surface2);
+    border: var(--pixel) solid var(--border);
+    color: var(--text);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 10px 20px;
+    cursor: pointer;
+  }
+
+  .modal-confirm:hover { filter: brightness(1.2); }
+  .modal-cancel:hover { border-color: var(--muted); }
+
+  /* Pixel Pokeball SVG spinner */
+  .pokeball {
+    width: 40px; height: 40px;
+    margin: 0 auto 16px;
+    position: relative;
+  }
+
+  /* SPRITE PREVIEW in form */
+  .mon-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .mon-input-wrap .pixel-input {
+    padding-right: 44px;
+  }
+
+  .sprite-preview {
+    position: absolute;
+    right: 4px;
+    width: 36px;
+    height: 36px;
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+
+  .sprite-preview.loaded { opacity: 1; }
+  .sprite-preview.error { opacity: 0; }
+
+  /* SPRITE in cards */
+  .chip-sprite {
+    width: 40px;
+    height: 40px;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+    margin: -6px -4px -6px -4px;
+  }
+
+  .player-chip.dead .chip-sprite {
+    filter: grayscale(1) opacity(0.5);
+  }
+
+  .chip-sprite-placeholder {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .player-row { grid-template-columns: 1fr; }
+    h1 { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <!-- Pixel Pokéball via SVG -->
+    <svg class="logo-img" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="8" cy="8" r="7" fill="#f03040"/>
+      <rect x="1" y="7" width="14" height="2" fill="#111"/>
+      <rect x="2" y="5" width="12" height="2" fill="#f03040"/>
+      <circle cx="8" cy="8" r="3" fill="#111"/>
+      <circle cx="8" cy="8" r="2" fill="white"/>
+      <circle cx="8" cy="8" r="1" fill="#333"/>
+      <rect x="1" y="9" width="14" height="2" fill="#d0d0d0"/>
+      <circle cx="8" cy="8" r="7" fill="none" stroke="#111" stroke-width="1"/>
+    </svg>
+    <h1>SOUL LINK<br>TRACKER</h1>
+    <div class="subtitle">▸ NUZLOCKE EDITION ◂</div>
+  </header>
+
+  <div class="divider"></div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-box">
+      <span class="stat-num" id="stat-total">0</span>
+      <span class="stat-label">LINKS TOTAL</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" id="stat-alive" style="color:var(--green)">0</span>
+      <span class="stat-label">ALLE AM LEBEN</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" id="stat-dead" style="color:var(--red)">0</span>
+      <span class="stat-label">VERSTORBEN</span>
+    </div>
+  </div>
+
+  <!-- Add Form -->
+  <div class="add-section">
+    <div class="player-count-row">
+      <label>ANZAHL SPIELER:</label>
+      <div class="pixel-btn-group" id="count-btns">
+        <button class="count-btn active" data-count="2" onclick="setPlayerCount(2)">2</button>
+        <button class="count-btn" data-count="3" onclick="setPlayerCount(3)">3</button>
+        <button class="count-btn" data-count="4" onclick="setPlayerCount(4)">4</button>
+        <button class="count-btn" data-count="5" onclick="setPlayerCount(5)">5</button>
+      </div>
+    </div>
+
+    <div class="player-fields" id="player-fields"></div>
+
+    <div class="route-row">
+      <label>ROUTE / ORT:</label>
+      <input class="pixel-input" id="route-input" placeholder="z.B. Route 1, Aqua-Schiff ...">
+    </div>
+
+    <button class="add-btn" onclick="addLink()">▶ LINK HINZUFÜGEN</button>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button class="select-all-btn" onclick="toggleSelectAll()">☐ ALLE</button>
+      <button class="delete-selected-btn" id="delete-selected-btn" onclick="deleteSelected()">✕ AUSWAHL LÖSCHEN</button>
+      <button class="filter-btn" id="filter-dead" onclick="toggleFilter('dead')">☠ NUR TOTE</button>
+      <button class="filter-btn" id="filter-alive" onclick="toggleFilter('alive')">♥ NUR LEBENDE</button>
+    </div>
+    <input class="search-input" id="search-input" placeholder="🔍 SUCHEN..." oninput="renderList()">
+  </div>
+
+  <!-- Link List -->
+  <div class="link-list" id="link-list">
+    <div class="empty-state">
+      <span class="empty-icon">🌿</span>
+      <p>NOCH KEINE LINKS.<br>STARTE DEINE REISE!</p>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">WIRKLICH LÖSCHEN?</h3>
+    <p id="modal-desc">Diese Aktion kann nicht rückgängig gemacht werden.</p>
+    <div class="modal-btns">
+      <button class="modal-confirm" id="modal-confirm-btn">JA, LÖSCHEN</button>
+      <button class="modal-cancel" onclick="closeModal()">ABBRECHEN</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS = ['var(--blue)', 'var(--purple)', 'var(--green)', 'var(--accent2)', 'var(--accent)'];
+let links = JSON.parse(localStorage.getItem('soullinks') ?? '[]');
+let selected = new Set();
+let playerCount = 2;
+let activeFilter = null;
+let modalCallback = null;
+
+function save() {
+  localStorage.setItem('soullinks', JSON.stringify(links));
+}
+
+function setPlayerCount(n) {
+  playerCount = n;
+  document.querySelectorAll('.count-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.count) === n);
+  });
+  renderForm();
+}
+
+function renderForm() {
+  const container = document.getElementById('player-fields');
+  container.innerHTML = '';
+  for (let i = 0; i < playerCount; i++) {
+    const color = COLORS[i % COLORS.length];
+    const div = document.createElement('div');
+    div.className = 'player-row';
+    div.style.borderLeft = `3px solid ${color}`;
+    div.style.paddingLeft = '8px';
+    div.innerHTML = `
+      <div class="player-label" style="color:${color}">SPIELER ${i + 1}</div>
+      <input class="pixel-input" id="p${i}-name" placeholder="Name" style="border-color:${color}20">
+      <div class="mon-input-wrap">
+        <input class="pixel-input" id="p${i}-mon" placeholder="Pokémon" style="border-color:${color}20" oninput="previewSprite(${i})">
+        <img class="sprite-preview" id="p${i}-sprite" alt="">
+      </div>
+      <div class="status-toggle" id="p${i}-status" onclick="toggleStatus(${i})" title="Status">
+        <div class="status-dot"></div>
+        <span>LEBT</span>
+      </div>
+    `;
+    container.appendChild(div);
+  }
+}
+
+function toggleStatus(i) {
+  const el = document.getElementById(`p${i}-status`);
+  el.classList.toggle('dead');
+  el.querySelector('span').textContent = el.classList.contains('dead') ? 'TOT' : 'LEBT';
+}
+
+async function addLink() {
+  const route = document.getElementById('route-input').value.trim();
+  const players = [];
+
+  for (let i = 0; i < playerCount; i++) {
+    const name = document.getElementById(`p${i}-name`).value.trim();
+    const mon = document.getElementById(`p${i}-mon`).value.trim();
+    const dead = document.getElementById(`p${i}-status`).classList.contains('dead');
+    if (!name || !mon) {
+      showToast(`⚠ SPIELER ${i + 1}: NAME + POKÉMON PFLICHT!`);
+      return;
+    }
+    players.push({ name, mon, dead, sprite: null });
+  }
+
+  // fetch sprites in parallel
+  const sprites = await Promise.all(players.map(p => fetchSprite(p.mon)));
+  sprites.forEach((url, i) => { players[i].sprite = url; });
+
+  const entry = { id: Date.now(), route, players };
+  links.unshift(entry);
+  save();
+  selected.clear();
+  renderList();
+  updateStats();
+  showToast('✓ LINK HINZUGEFÜGT!');
+
+  // reset form
+  for (let i = 0; i < playerCount; i++) {
+    document.getElementById(`p${i}-name`).value = '';
+    document.getElementById(`p${i}-mon`).value = '';
+    const status = document.getElementById(`p${i}-status`);
+    status.classList.remove('dead');
+    status.querySelector('span').textContent = 'LEBT';
+    const img = document.getElementById(`p${i}-sprite`);
+    if (img) img.classList.remove('loaded');
+  }
+  document.getElementById('route-input').value = '';
+}
+
+function renderList() {
+  const container = document.getElementById('link-list');
+  const search = document.getElementById('search-input').value.toLowerCase();
+
+  let filtered = links.filter(l => {
+    const matchSearch = !search ||
+      l.route?.toLowerCase().includes(search) ||
+      l.players.some(p => p.name.toLowerCase().includes(search) || p.mon.toLowerCase().includes(search));
+
+    const allDead = l.players.every(p => p.dead);
+    const allAlive = l.players.every(p => !p.dead);
+
+    if (activeFilter === 'dead' && !allDead) return false;
+    if (activeFilter === 'alive' && !allAlive) return false;
+    return matchSearch;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <span class="empty-icon">${links.length === 0 ? '🌿' : '🔍'}</span>
+      <p>${links.length === 0 ? 'NOCH KEINE LINKS.<br>STARTE DEINE REISE!' : 'KEINE TREFFER.'}</p>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  filtered.forEach(link => {
+    const card = document.createElement('div');
+    card.className = `link-card${selected.has(link.id) ? ' selected' : ''}`;
+    card.dataset.id = link.id;
+
+    const checkbox = document.createElement('div');
+    checkbox.className = `card-checkbox${selected.has(link.id) ? ' checked' : ''}`;
+    checkbox.onclick = () => toggleSelect(link.id);
+
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    let routeHtml = link.route ? `<div class="card-route">${link.route}</div>` : '';
+
+    const chips = link.players.map((p, i) => {
+      const color = COLORS[i % COLORS.length];
+      const spriteHtml = p.sprite
+        ? `<img class="chip-sprite" src="${p.sprite}" alt="${p.mon}">`
+        : `<div class="chip-sprite-placeholder">?</div>`;
+      return `<div class="player-chip${p.dead ? ' dead' : ''}" style="border-color:${color}30">
+        ${spriteHtml}
+        <div>
+          <div class="chip-name">${p.name}</div>
+          <div class="chip-mon">${p.mon}</div>
+        </div>
+      </div>`;
+    });
+
+    // Interleave with arrows
+    const withArrows = chips.reduce((acc, chip, i) =>
+      i === 0 ? [chip] : [...acc, `<span class="link-arrow">⇄</span>`, chip], []);
+
+    body.innerHTML = `${routeHtml}<div class="players-grid">${withArrows.join('')}</div>`;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-btn';
+    delBtn.textContent = '✕';
+    delBtn.title = 'Löschen';
+    delBtn.onclick = () => confirmDelete([link.id], 'DIESEN LINK LÖSCHEN?');
+    actions.appendChild(delBtn);
+
+    card.appendChild(checkbox);
+    card.appendChild(body);
+    card.appendChild(actions);
+    container.appendChild(card);
+  });
+
+  // Update delete-selected visibility
+  const btn = document.getElementById('delete-selected-btn');
+  btn.classList.toggle('visible', selected.size > 0);
+  if (selected.size > 0) {
+    btn.textContent = `✕ ${selected.size} LÖSCHEN`;
+  }
+}
+
+function toggleSelect(id) {
+  if (selected.has(id)) selected.delete(id);
+  else selected.add(id);
+  renderList();
+}
+
+function toggleSelectAll() {
+  const allIds = links.map(l => l.id);
+  if (selected.size === allIds.length) {
+    selected.clear();
+  } else {
+    allIds.forEach(id => selected.add(id));
+  }
+  renderList();
+}
+
+function deleteSelected() {
+  if (selected.size === 0) return;
+  confirmDelete([...selected], `${selected.size} LINKS LÖSCHEN?`);
+}
+
+function confirmDelete(ids, title) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-desc').textContent = `Diese Aktion kann nicht rückgängig gemacht werden.`;
+  document.getElementById('modal').classList.add('open');
+  modalCallback = () => {
+    links = links.filter(l => !ids.includes(l.id));
+    ids.forEach(id => selected.delete(id));
+    save();
+    renderList();
+    updateStats();
+    showToast(`✓ ${ids.length === 1 ? 'LINK' : ids.length + ' LINKS'} GELÖSCHT`);
+  };
+  document.getElementById('modal-confirm-btn').onclick = () => {
+    modalCallback();
+    closeModal();
+  };
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  modalCallback = null;
+}
+
+function toggleFilter(type) {
+  activeFilter = activeFilter === type ? null : type;
+  document.getElementById('filter-dead').classList.toggle('active', activeFilter === 'dead');
+  document.getElementById('filter-alive').classList.toggle('active', activeFilter === 'alive');
+  renderList();
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = links.length;
+  const fullAlive = links.filter(l => l.players.every(p => !p.dead)).length;
+  const withDead = links.filter(l => l.players.some(p => p.dead)).length;
+  document.getElementById('stat-alive').textContent = fullAlive;
+  document.getElementById('stat-dead').textContent = withDead;
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// --- PokéAPI sprite helpers ---
+// Sprite URL: https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{id}.png
+// Name → Pokédex-ID map (DE + EN names, Gen 1–3 komplett + häufige spätere)
+const POKEMON_IDS = {
+  // Gen 1 DE
+  'bisasam':1,'bisaknosp':2,'bisaflor':3,'glumanda':4,'glutexo':5,'glurak':6,
+  'schiggy':7,'krokel':8,'turtok':9,'raupy':10,'safcon':11,'smettbo':12,
+  'hornliu':13,'kokuna':14,'bibor':15,'taubsi':16,'tauboga':17,'tauboss':18,
+  'rattfratz':19,'rattikarl':20,'habitak':21,'ibitak':22,'abo':23,'arbok':24,
+  'pikachu':25,'raichu':26,'sandan':27,'sandamer':28,'nidoran♀':29,'nidorina':30,
+  'nidoqueen':31,'nidoran♂':32,'nidorino':33,'nidoking':34,'knofensa':35,'knogga':36,
+  'vulpix':37,'vulnona':38,'pummeluff':39,'knuddeluff':40,'zubat':41,'golbat':42,
+  'myrapla':43,'duflor':44,'giflor':45,'bluzuk':46,'omot':47,'traumato':48,
+  'traunfugil':49,'menki':50,'rasaff':51,'enton':52,'entong':53,'quapsel':54,
+  'quaputzi':55,'quappo':56,'quappo':57,'machop':58,'maschock':59,'machomei':60,
+  'knokroko':61,'tentacha':62,'tentanox':63,'abra':64,'kadabra':65,'simsala':66,
+  'maschok':67,'maschock':68,'machollo':69,'machocho':70,'bellsprout':71,'weepinbell':72,
+  'victreebel':73,'tentacool':74,'tentacruel':75,'geodude':76,'graveler':77,'golem':78,
+  'ponyta':79,'rapidash':80,'flegmon':81,'lahmus':82,'magnetilo':83,'magneton':84,
+  'porenta':85,'doduo':86,'dodri':87,'seel':88,'dewgong':89,'sleima':90,
+  'sleimok':91,'muschas':92,'austos':93,'nebulak':94,'gastly':95,'haunter':96,
+  'gengar':97,'onix':98,'traumerei':99,'hypno':100,'krabby':101,'kingler':102,
+  'voltobal':103,'lektrobal':104,'evoli':105,'aquana':106,'blitza':107,'flamara':108,
+  'karpador':109,'garados':110,'lapras':111,'ditto':112,'porygon':113,'kabuto':114,
+  'kabutops':115,'aeron':116,'aerodactyl':117,'relaxo':118,'arktos':119,'zapdos':120,
+  'lavados':121,'miniras':122,'sichlor':123,'elektek':124,'magmar':125,'pinsir':126,
+  'tauros':127,'magikarp':129,'garados':130,'lapras':131,'ditto':132,
+  'eevee':133,'vaporeon':134,'jolteon':135,'flareon':136,'porygon':137,
+  'omanyte':138,'omastar':139,'kabuto':140,'kabutops':141,'aerodactyl':142,
+  'snorlax':143,'articuno':144,'zapdos':145,'moltres':146,'dratini':147,
+  'dragonair':148,'dragonite':149,'mewtwo':150,'mew':151,
+  // Gen 1 EN
+  'bulbasaur':1,'ivysaur':2,'venusaur':3,'charmander':4,'charmeleon':5,'charizard':6,
+  'squirtle':7,'wartortle':8,'blastoise':9,'caterpie':10,'metapod':11,'butterfree':12,
+  'weedle':13,'kakuna':14,'beedrill':15,'pidgey':16,'pidgeotto':17,'pidgeot':18,
+  'rattata':19,'raticate':20,'spearow':21,'fearow':22,'ekans':23,'arbok':24,
+  'raichu':26,'sandshrew':27,'sandslash':28,'nidoranf':29,'nidorina':30,
+  'nidoqueen':31,'nidoranm':32,'nidorino':33,'nidoking':34,'clefairy':35,'clefable':36,
+  'vulpix':37,'ninetales':38,'jigglypuff':39,'wigglytuff':40,'zubat':41,'golbat':42,
+  'oddish':43,'gloom':44,'vileplume':45,'paras':46,'parasect':47,'venonat':48,
+  'venomoth':49,'diglett':50,'dugtrio':51,'meowth':52,'persian':53,'psyduck':54,
+  'golduck':55,'mankey':56,'primeape':57,'growlithe':58,'arcanine':59,'poliwag':60,
+  'poliwhirl':61,'poliwrath':62,'abra':63,'kadabra':64,'alakazam':65,'machop':66,
+  'machoke':67,'machamp':68,'bellsprout':69,'weepinbell':70,'victreebel':71,
+  'tentacool':72,'tentacruel':73,'geodude':74,'graveler':75,'golem':76,
+  'ponyta':77,'rapidash':78,'slowpoke':79,'slowbro':80,'magnemite':81,'magneton':82,
+  'farfetchd':83,'doduo':84,'dodrio':85,'seel':86,'dewgong':87,'grimer':88,
+  'muk':89,'shellder':90,'cloyster':91,'gastly':92,'haunter':93,'gengar':94,
+  'onix':95,'drowzee':96,'hypno':97,'krabby':98,'kingler':99,'voltorb':100,
+  'electrode':101,'exeggcute':102,'exeggutor':103,'cubone':104,'marowak':105,
+  'hitmonlee':106,'hitmonchan':107,'lickitung':108,'koffing':109,'weezing':110,
+  'rhyhorn':111,'rhydon':112,'chansey':113,'tangela':114,'kangaskhan':115,
+  'horsea':116,'seadra':117,'goldeen':118,'seaking':119,'staryu':120,'starmie':121,
+  'mrmime':122,'scyther':123,'jynx':124,'electabuzz':125,'magmar':126,'pinsir':127,
+  'tauros':128,'magikarp':129,'gyarados':130,'lapras':131,'ditto':132,'eevee':133,
+  'vaporeon':134,'jolteon':135,'flareon':136,'porygon':137,'omanyte':138,
+  'omastar':139,'kabuto':140,'kabutops':141,'aerodactyl':142,'snorlax':143,
+  'articuno':144,'zapdos':145,'moltres':146,'dratini':147,'dragonair':148,
+  'dragonite':149,'mewtwo':150,'mew':151,
+  // Gen 2 DE
+  'endivie':152,'lorblatt':153,'meganie':154,'feurigel':155,'igelavar':156,'tornupto':157,
+  'karnimani':158,'tyracroc':159,'impergator':160,'hoothoot':161,'noctuh':162,
+  'wiesor':163,'marill':164,'azumarill':165,'mogelbaum':166,'hoppspross':167,
+  'hutmut':168,'spinarak':169,'ariados':170,'lanturn':171,'pichu':172,'pii':173,
+  'pidi':174,'togepi':175,'togetic':176,'natu':177,'xatu':178,'voltilamm':179,
+  'waaty':180,'ampharos':181,'bellossom':182,'marill':183,'azumarill':184,
+  'mogelbaum':185,'baumfunker':186,'quiekel':187,'iglo':188,'sniebel':215,
+  'teddiursa':216,'ursaring':217,'schneckmag':218,'magcargo':219,'kussilla':220,
+  'piloswine':221,'corasonn':222,'remoraid':223,'octillery':224,'dewgong':87,
+  'delibird':225,'mantax':226,'mantine':226,'magnemite':81,'skarmory':227,
+  'hundemon':228,'absol':359,'xatu':178,'noctuh':162,'togetic':176,'umbreon':197,
+  'espeon':196,'wobbuffet':202,'hoppspross':167,'politoed':186,'steelix':208,
+  'scizor':212,'heracross':214,'sneasel':215,'teddiursa':216,'ursaring':217,
+  'slugma':218,'magcargo':219,'swinub':220,'piloswine':221,'corsola':222,
+  'remoraid':223,'octillery':224,'delibird':225,'mantine':226,'skarmory':227,
+  'houndour':228,'houndoom':229,'kingdra':230,'phanpy':231,'donphan':232,
+  'porygon2':233,'stantler':234,'smeargle':235,'tyrogue':236,'hitmontop':237,
+  'smoochum':238,'elekid':239,'magby':240,'miltank':241,'blissey':242,
+  'raikou':243,'entei':244,'suicune':245,'larvitar':246,'pupitar':247,
+  'tyranitar':248,'lugia':249,'ho-oh':250,'celebi':251,
+  // Gen 2 EN
+  'chikorita':152,'bayleef':153,'meganium':154,'cyndaquil':155,'quilava':156,
+  'typhlosion':157,'totodile':158,'croconaw':159,'feraligatr':160,'sentret':161,
+  'furret':162,'hoothoot':163,'noctowl':164,'ledyba':165,'ledian':166,
+  'spinarak':167,'ariados':168,'crobat':169,'chinchou':170,'lanturn':171,
+  'pichu':172,'cleffa':173,'igglybuff':174,'togepi':175,'togetic':176,
+  'natu':177,'xatu':178,'mareep':179,'flaaffy':180,'ampharos':181,
+  'bellossom':182,'marill':183,'azumarill':184,'sudowoodo':185,'politoed':186,
+  'hoppip':187,'skiploom':188,'jumpluff':189,'aipom':190,'sunkern':191,
+  'sunflora':192,'yanma':193,'wooper':194,'quagsire':195,'espeon':196,
+  'umbreon':197,'murkrow':198,'slowking':199,'misdreavus':200,'unown':201,
+  'wobbuffet':202,'girafarig':203,'pineco':204,'forretress':205,'dunsparce':206,
+  'gligar':207,'steelix':208,'snubbull':209,'granbull':210,'qwilfish':211,
+  'scizor':212,'shuckle':213,'heracross':214,'sneasel':215,'teddiursa':216,
+  'ursaring':217,'slugma':218,'magcargo':219,'swinub':220,'piloswine':221,
+  'corsola':222,'remoraid':223,'octillery':224,'delibird':225,'mantine':226,
+  'skarmory':227,'houndour':228,'houndoom':229,'kingdra':230,'phanpy':231,
+  'donphan':232,'porygon2':233,'stantler':234,'smeargle':235,'tyrogue':236,
+  'hitmontop':237,'smoochum':238,'elekid':239,'magby':240,'miltank':241,
+  'blissey':242,'raikou':243,'entei':244,'suicune':245,'larvitar':246,
+  'pupitar':247,'tyranitar':248,'lugia':249,'ho-oh':250,'celebi':251,
+  // Gen 3 EN
+  'treecko':252,'grovyle':253,'sceptile':254,'torchic':255,'combusken':256,
+  'blaziken':257,'mudkip':258,'marshtomp':259,'swampert':260,'poochyena':261,
+  'mightyena':262,'zigzagoon':263,'linoone':264,'wurmple':265,'silcoon':266,
+  'beautifly':267,'cascoon':268,'dustox':269,'lotad':270,'lombre':271,
+  'ludicolo':272,'seedot':273,'nuzleaf':274,'shiftry':275,'taillow':276,
+  'swellow':277,'wingull':278,'pelipper':279,'ralts':280,'kirlia':281,
+  'gardevoir':282,'surskit':283,'masquerain':284,'shroomish':285,'breloom':286,
+  'slakoth':287,'vigoroth':288,'slaking':289,'nincada':290,'ninjask':291,
+  'shedinja':292,'whismur':293,'loudred':294,'exploud':295,'makuhita':296,
+  'hariyama':297,'azurill':298,'nosepass':299,'skitty':300,'delcatty':301,
+  'sableye':302,'mawile':303,'aron':304,'lairon':305,'aggron':306,
+  'meditite':307,'medicham':308,'electrike':309,'manectric':310,'plusle':311,
+  'minun':312,'volbeat':313,'illumise':314,'roselia':315,'gulpin':316,
+  'swalot':317,'carvanha':318,'sharpedo':319,'wailmer':320,'wailord':321,
+  'numel':322,'camerupt':323,'torkoal':324,'spoink':325,'grumpig':326,
+  'spinda':327,'trapinch':328,'vibrava':329,'flygon':330,'cacnea':331,
+  'cacturne':332,'swablu':333,'altaria':334,'zangoose':335,'seviper':336,
+  'lunatone':337,'solrock':338,'barboach':339,'whiscash':340,'corphish':341,
+  'crawdaunt':342,'baltoy':343,'claydol':344,'lileep':345,'cradily':346,
+  'anorith':347,'armaldo':348,'feebas':349,'milotic':350,'castform':351,
+  'kecleon':352,'shuppet':353,'banette':354,'duskull':355,'dusclops':356,
+  'tropius':357,'chimecho':358,'absol':359,'wynaut':360,'snorunt':361,
+  'glalie':362,'spheal':363,'sealeo':364,'walrein':365,'clamperl':366,
+  'huntail':367,'gorebyss':368,'relicanth':369,'luvdisc':370,'bagon':371,
+  'shelgon':372,'salamence':373,'beldum':374,'metang':375,'metagross':376,
+  'regirock':377,'regice':378,'registeel':379,'latias':380,'latios':381,
+  'kyogre':382,'groudon':383,'rayquaza':384,'jirachi':385,'deoxys':386,
+  // Gen 3 DE (häufigste)
+  'hydropi':258,'sumpex':259,'sumpablo':260,'pochena':261,'magnayen':262,
+  'zigzachs':263,'geradaks':264,'waumpel':265,'weichling':266,'papinella':267,
+  'mohrle':268,'pudox':269,'loturzel':270,'lombrero':271,'kappalores':272,
+  'samurzel':273,'blanas':274,'tengulist':275,'schwalbini':276,'schwalboss':277,
+  'wingull':278,'pelipper':279,'trasla':280,'kirlia':281,'gardevoir':282,
+  'schmettara':283,'masquibubi':284,'knilz':285,'kapilz':286,'faultier':287,
+  'vivillon':288,'vegichita':289,'nincada':290,'ninjask':291,'heuband':292,
+  'flonstark':293,'stratriot':294,'lauting':295,'makuhita':296,'hariyama':297,
+  'azurill':298,'nasgnet':299,'eneco':300,'enecro':301,'zobiris':302,
+  'flunkifer':303,'stollunior':304,'stollrak':305,'stolloss':306,
+  'meditie':307,'medicham':308,'frizelbliz':309,'amphrollo':310,'plusle':311,
+  'minun':312,'volbeat':313,'illumise':314,'roselia':315,'schlukwech':316,
+  'schlukno':317,'kanivanha':318,'tibulodon':319,'wailmer':320,'wailord':321,
+  'camaub':322,'camerupt':323,'torkoal':324,'spoink':325,'groink':326,
+  'spinda':327,'knacklion':328,'libelldra':329,'libelldra':330,'kakturne':332,
+  'altaria':334,'absol':359,'schneppke':361,'firnonidas':362,
+};
+
+function getSpriteUrl(name) {
+  const key = name.trim().toLowerCase()
+    .replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+    .replace(/[^a-z0-9♀♂\-]/g,'');
+  // also try without umlauts in simplified form
+  const key2 = name.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  const id = POKEMON_IDS[key] || POKEMON_IDS[key2];
+  if (!id) return null;
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+}
+
+async function fetchSprite(rawName) {
+  // First try local lookup (instant, no network)
+  const url = getSpriteUrl(rawName);
+  if (url) return url;
+  // Fallback: try PokéAPI by English name
+  const key = rawName.trim().toLowerCase().replace(/\s+/g,'-');
+  try {
+    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${key}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.sprites.front_default || null;
+  } catch { return null; }
+}
+
+let previewTimers = {};
+function previewSprite(i) {
+  clearTimeout(previewTimers[i]);
+  const input = document.getElementById(`p${i}-mon`);
+  const img = document.getElementById(`p${i}-sprite`);
+  const val = input.value.trim();
+  if (!val) { img.classList.remove('loaded'); return; }
+  previewTimers[i] = setTimeout(async () => {
+    const url = await fetchSprite(val);
+    if (url) {
+      img.src = url;
+      img.onload = () => img.classList.add('loaded');
+      img.onerror = () => img.classList.remove('loaded');
+    } else {
+      img.classList.remove('loaded');
+    }
+  }, 300);
+}
+
+
+renderForm();
+renderList();
+updateStats();
+</script>
+</body>
+</html>
